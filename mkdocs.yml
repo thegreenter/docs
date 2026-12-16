@@ -38,7 +38,7 @@ nav:
       - greenter/ws: packages/ws.md
       - greenter/report: packages/report.md
       - greenter/xml-parser: packages/xml-parser.md
-      - 'Reglas de validación SUNAT': sunat/reglas-validacion.md
+      - 'Reglas de validación SUNAT': https://thegreenter.github.io/reglas-validacion-sunat/
       - 'API Referencia': https://reference.greenter.dev/
 
 # Configuration
