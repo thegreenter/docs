@@ -24,6 +24,6 @@
     "workbox-cli": "^7.4.1"
   },
   "overrides": {
-    "tmp": "0.2.6"
+    "tmp": "^0.2.7"
   }
 }
