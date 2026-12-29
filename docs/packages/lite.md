@@ -1,10 +1,10 @@
 # Greenter Lite
 
-Incluye `See` y `Api`, las clases para enviar comprobantes de las versiones anteriores. Siguen disponibles en la versión 6.0.
+Incluye `See` y `Api`, las clases para enviar comprobantes de las versiones anteriores. Siguen disponibles en la versión 6.0 para facilitar la migración.
 
-!!! tip "Proyectos nuevos"
+!!! warning "Usa greenter/cpe"
 
-    Usa [greenter/cpe](cpe.md), que reemplaza a `See` y `Api` con una sola clase.
+    [greenter/cpe](cpe.md) es el paquete principal y reemplaza a este. Ver cómo [cambiar `See` y `Api` por `Sunat`](../migrate6.md#de-see-y-api-a-sunat).
 
 ## Instalar
 ```sh

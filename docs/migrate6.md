@@ -1,19 +1,26 @@
 # Migrar a Greenter 6.0
 
-Esta página resume qué cambiar en un proyecto que usa Greenter 5.x. La mayor parte del trabajo es cambiar nombres: la forma de
-enviar los comprobantes con `See` y `Api` sigue igual. La lista completa está en
+Esta página resume qué cambiar en un proyecto que usa Greenter 5.x. Hay dos cambios principales:
+
+- **Los modelos** usan [nombres nuevos](#nombres-de-los-campos).
+- **`greenter/cpe` es el paquete principal** y reemplaza a `greenter/lite`: la clase `Sunat` hace el trabajo de `See` y `Api`, ver
+  [de `See` y `Api` a `Sunat`](#de-see-y-api-a-sunat).
+
+La lista completa de cambios está en
 [UPGRADE-6.0.md](https://github.com/thegreenter/greenter/blob/master/UPGRADE-6.0.md).
 
 ## Pasos
 
 1. **Requisitos:** PHP `8.1` o superior y `twig/twig` `^3.31.1`.
 2. **Quitar los [paquetes eliminados](#paquetes-eliminados)** de `composer.json`.
-3. **Cambiar la versión** de los paquetes de Greenter y ejecutar `composer update`:
+3. **Reemplazar `greenter/lite` por `greenter/cpe`** en `composer.json`, cambiar la versión de los demás paquetes de Greenter que uses
+   y ejecutar `composer update`:
 
     ```json
     {
         "require": {
-            "greenter/lite": "^6.0"
+            "greenter/cpe": "^6.0",
+            "greenter/report": "^6.0"
         }
     }
     ```
@@ -26,8 +33,105 @@ enviar los comprobantes con `See` y `Api` sigue igual. La lista completa está e
 
     No revisa las plantillas Twig propias, busca en ellas los nombres antiguos.
 
-5. **Revisar los [cambios de comportamiento](#cambios-de-comportamiento)**.
-6. **Probar en SUNAT beta** un comprobante de cada tipo que emitas.
+5. **Cambiar `See` y `Api` por [`Sunat`](#de-see-y-api-a-sunat)**.
+6. **Revisar los [cambios de comportamiento](#cambios-de-comportamiento)**.
+7. **Probar en SUNAT beta** un comprobante de cada tipo que emitas.
+
+!!! tip "Migrar por partes"
+
+    `See` y `Api` siguen disponibles en `greenter/lite` `^6.0`. Si tu proyecto es grande, primero actualiza los nombres con
+    `greenter/lite` y después cambia a `greenter/cpe`. Ambos paquetes pueden estar instalados a la vez.
+
+## De See y Api a Sunat
+
+`Sunat` elige el servicio según el comprobante, también para retenciones, percepciones y guías de remisión, y devuelve siempre el mismo
+tipo de resultado.
+
+_Antes_
+```php
+use Greenter\See;
+use Greenter\Ws\Services\SunatEndpoints;
+
+$see = new See();
+$see->setService(SunatEndpoints::FE_BETA);
+$see->setCertificate($pem);
+$see->setClaveSOL('20000000001', 'MODDATOS', 'moddatos');
+
+$result = $see->send($invoice);
+$xml = $see->getFactory()->getLastXml();
+
+if (!$result->isSuccess()) {
+    echo $result->getError()->getMessage();
+} elseif ($result->getCdrResponse()->isAccepted()) {
+    $cdrZip = $result->getCdrZip();
+}
+```
+
+_Ahora_
+```php
+use Greenter\Cpe\{Certificate, ClaveSol, Sunat};
+
+$sunat = Sunat::beta( // o Sunat::production(...)
+    Certificate::fromPem($pem),
+    new ClaveSol('20000000001', 'MODDATOS', 'moddatos'),
+);
+
+$result = $sunat->send($invoice);
+$xml = $result->xml;
+
+if ($result->isAccepted()) {
+    $cdrZip = $result->cdrZip;
+} else {
+    echo $result->error->message;
+}
+```
+
+### Equivalencias
+
+| `greenter/lite` | `greenter/cpe` |
+|---|---|
+| `setService(SunatEndpoints::FE_PRODUCCION)` | `Sunat::production(...)` |
+| `setService()` con la url de un OSE | `Sunat::ose(...)` |
+| `setCertificate($pem)` | `Certificate::fromPem($pem)` o `Certificate::fromPfx($pfx, $clave)` |
+| `setClaveSOL($ruc, $user, $password)` | `new ClaveSol($ruc, $user, $password)` |
+| `setCachePath($dir)` | `new XmlGenerator($dir)`, tercer parámetro de `Sunat::beta()` y `Sunat::production()` |
+| `Api::setApiCredentials($id, $secret)` | `new GreCredentials($id, $secret)`, parámetro `gre` |
+| `getXmlSigned($invoice)` | `sign($invoice)->xml` |
+| `sendXmlFile($xml)` | `send($xml)` |
+| `getFactory()->getLastXml()` | `$result->xml` |
+| `getStatus($ticket)` | `status($ticket)` |
+| Firmador propio | Implementar `Greenter\Cpe\Signer` |
+
+### Resultado
+
+| `greenter/lite` | `greenter/cpe` |
+|---|---|
+| `isSuccess()` y CDR aceptado | `isAccepted()` |
+| `isSuccess()` y CDR rechazado, o error con código 2000 a 3999 | `isRejected()` |
+| `isSuccess()` con un ticket, o código `98` al consultarlo | `isPending()` |
+| Los demás errores | `isFailed()`, con `$result->error->retryable` para saber si se puede reintentar |
+| `getCdrResponse()` | `$result->cdr` |
+| `getCdrResponse()->getNotes()` | `$result->observations` |
+| `getCdrZip()` | `$result->cdrZip` |
+| `getError()->getCode()`, `getMessage()` | `$result->error->code`, `$result->error->message` |
+
+!!! warning "isSuccess() no equivale a isAccepted()"
+
+    `isSuccess()` también es `true` si SUNAT rechazó el comprobante en el CDR. `isAccepted()` solo es `true` si fue aceptado.
+
+### Tickets guardados
+
+El ticket de `Sunat` incluye su servicio (`fe:1700000000001`). Para consultar uno que guardaste con la versión 5, agrega el prefijo:
+
+| Prefijo | Comprobante |
+|---|---|
+| `fe:` | Resumen diario y comunicación de baja |
+| `otros:` | Reversión de retenciones y percepciones |
+| `gre:` | Guía de remisión |
+
+```php
+$result = $sunat->status('fe:'.$ticketAnterior);
+```
 
 ## Nombres de los campos
 
@@ -279,7 +383,7 @@ Solo los usaban los formatos que SUNAT ya no acepta (UBL 2.0 y la guía anterior
 
 ## Namespaces
 
-Los modelos (`Greenter\Model\*`), `Greenter\See` y `Greenter\Api` no cambian, salvo dos clases renombradas:
+Los modelos (`Greenter\Model\*`) no cambian de namespace, salvo dos clases renombradas:
 `Despatch\Direction` pasa a `Despatch\Location` y `Retention\Exchange` a `Retention\ExchangeRate`.
 
 | Paquete | Antes | Ahora |
@@ -298,9 +402,8 @@ Los modelos (`Greenter\Model\*`), `Greenter\See` y `Greenter\Api` no cambian, sa
 
 | Caso | Ahora |
 |---|---|
-| `See::getFactory()` y `FeFactory` | Eliminados: usar `See::getLastXml()` y `See::getProcessor()` |
 | Falta una fecha obligatoria, como `fechaEmision` | Se lanza `MissingDateException`; antes se usaba la fecha actual |
-| Certificado TLS del servidor | Se verifica por defecto. Con una CA propia: `new See(SoapClient::createSecure('', ['cafile' => '/ruta/cacert.pem']))` |
+| Certificado TLS del servidor | Se verifica por defecto. Con una CA propia: `new Connection(caFile: '/ruta/cacert.pem')`, parámetro `connection` de `Sunat` |
 | Clave SOL con `&` o `<` | Pasarla sin escapar |
 | API de guías con credenciales inválidas | Error `0102` en el resultado; ya no se lanza `ApiException` |
 | API de guías sin conexión | Error `HTTP` (antes `API`) |
@@ -310,21 +413,18 @@ Los modelos (`Greenter\Model\*`), `Greenter\See` y `Greenter\Api` no cambian, sa
 | `PerceptionDetail::setCobros([$cobro])` | `setCobro($cobro)`: un solo cobro por documento relacionado |
 | `SummaryDetail::setMtoOperGratuitas()` | `setGratuitas()` con `SummaryGratuitas`, el monto por tipo de operación |
 | XML vacío o mal formado | Se lanza una excepción que extiende `InvalidXmlException` |
-| Firmador propio en `See` o `Api` | Debe implementar `XmlSignerInterface`; un `SignedXml` se envuelve en `SignedXmlSigner` |
 | Plantilla `invoice2.html.twig` | Eliminada: usar `invoice.html.twig` |
 | `greenter/xml-parser` | Lee UBL 2.1 y la guía 2022. Para UBL 2.0, seguir con `^5.5` |
 
-_Antes_
-```php
-$result = $see->send($invoice);
-$xml = $see->getFactory()->getLastXml();
-```
+### Si sigues usando greenter/lite
 
-_Ahora_
-```php
-$result = $see->send($invoice);
-$xml = $see->getLastXml();
-```
+| Caso | Ahora |
+|---|---|
+| `See::getFactory()` y `FeFactory` | Eliminados: usar `See::getLastXml()` y `See::getProcessor()` |
+| Certificado TLS con una CA propia | `new See(SoapClient::createSecure('', ['cafile' => '/ruta/cacert.pem']))` |
+| Firmador propio en `See` o `Api` | Debe implementar `XmlSignerInterface`; un `SignedXml` se envuelve en `SignedXmlSigner` |
+
+Más detalles en [greenter/lite](packages/lite.md).
 
 ## Paquetes eliminados
 
@@ -337,30 +437,6 @@ $xml = $see->getLastXml();
 
 ## Paquetes nuevos
 
-No hace falta usarlos para migrar.
-
-- [greenter/cpe](packages/cpe.md): una sola clase, `Sunat`, para todos los comprobantes. Recomendado para proyectos nuevos.
-- [greenter/totals](packages/totals.md): calcula los importes e impuestos.
-- [greenter/xml-utils](packages/xml-utils.md): utilidades para leer los XML.
-
-_Con `greenter/lite`_
-```php
-$see = new See();
-$see->setService(SunatEndpoints::FE_BETA);
-$see->setCertificate($pem);
-$see->setClaveSOL('20000000001', 'MODDATOS', 'moddatos');
-
-$result = $see->send($invoice);
-$xml = $see->getLastXml();
-```
-
-_Con `greenter/cpe`_
-```php
-$sunat = Sunat::beta(
-    Certificate::fromPem($pem),
-    new ClaveSol('20000000001', 'MODDATOS', 'moddatos'),
-);
-
-$result = $sunat->send($invoice);
-$xml = $result->xml;
-```
+- [greenter/cpe](packages/cpe.md): el paquete principal, reemplaza a `greenter/lite`.
+- [greenter/totals](packages/totals.md): calcula los importes e impuestos. Es opcional.
+- [greenter/xml-utils](packages/xml-utils.md): utilidades para leer los XML, lo instalan los demás paquetes.
