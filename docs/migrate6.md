@@ -1,11 +1,5 @@
 # Migrar a Greenter 6.0
 
-!!! warning "Versión beta"
-
-    La versión 6.0 está en beta. Pruébala antes de usarla en producción e
-    [informa de los errores](https://github.com/thegreenter/greenter/issues) que encuentres. La versión estable es la
-    [5.5](https://github.com/thegreenter/greenter/tree/5.x).
-
 Esta página resume qué cambiar en un proyecto que usa Greenter 5.x. La mayor parte del trabajo es cambiar nombres: la forma de
 enviar los comprobantes con `See` y `Api` sigue igual. La lista completa está en
 [UPGRADE-6.0.md](https://github.com/thegreenter/greenter/blob/master/UPGRADE-6.0.md).
@@ -20,13 +14,9 @@ enviar los comprobantes con `See` y `Api` sigue igual. La lista completa está e
     {
         "require": {
             "greenter/lite": "^6.0"
-        },
-        "minimum-stability": "beta",
-        "prefer-stable": true
+        }
     }
     ```
-
-    Las dos últimas líneas solo hacen falta mientras la 6.0 esté en beta.
 
 4. **Cambiar los nombres** de las [clases](#namespaces) y de los [campos](#nombres-de-los-campos). PHPStan encuentra los que falten:
 

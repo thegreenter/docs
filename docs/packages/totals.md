@@ -5,12 +5,8 @@ Calcula los importes e impuestos de una factura, boleta o nota a partir de sus l
 ## Instalar
 
 ```bash
-composer require greenter/totals:^6.0
+composer require greenter/totals
 ```
-
-!!! warning "Versión beta"
-
-    Mientras la 6.0 esté en beta, permite su instalación en tu proyecto, ver [cómo instalarla](../starter.md#instalacion).
 
 ## Uso
 

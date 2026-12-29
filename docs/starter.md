@@ -2,37 +2,20 @@
 
 En este primero ejemplo, veremos el flujo básico del proceso de facturación electrónica, desde la elaboración del comprobante electrónico (archivo XML), la inclusión de la firma digital, y posterior envió a SUNAT, además de la lectura del CDR[^1].
 
-!!! info "Greenter 6.0 (beta)"
+[![Open in Gitpod](https://gitpod.io/button/open-in-gitpod.svg)](https://gitpod.io/#https://github.com/thegreenter/firststeps)
 
-    Esta documentación es para la versión 6.0, que está en beta. Para producción usa la versión estable,
-    [Greenter 5.5](https://github.com/thegreenter/greenter/tree/5.x). Si ya usas Greenter 5, lee cómo [migrar a 6.0](migrate6.md).
+!!! info "¿Usas Greenter 5?"
+
+    Esta documentación es para la versión 6.0. Lee cómo [migrar a 6.0](migrate6.md).
 
 ## Instalación
-La forma mas fácil de instalar greenter es utilizando [composer](https://getcomposer.org/). En una carpeta vacía:
-
+La forma mas fácil de instalar greenter es utilizando [composer](https://getcomposer.org/).
 ```bash
-composer init --no-interaction --stability=beta
-```
-```bash
-composer config prefer-stable true
-```
-```bash
-composer require greenter/cpe:^6.0 greenter/totals:^6.0
+composer require greenter/cpe greenter/totals
 ```
 
 - [`greenter/cpe`](packages/cpe.md) genera, firma, envía y consulta los comprobantes.
 - [`greenter/totals`](packages/totals.md) calcula los importes e impuestos. Es opcional.
-
-??? info "Instalar en un proyecto existente"
-
-    Permite las versiones beta en tu proyecto. Con `prefer-stable`, las demás dependencias siguen en su versión estable.
-
-    ```bash
-    composer config minimum-stability beta
-    ```
-    ```bash
-    composer config prefer-stable true
-    ```
 
 ## Requerimientos
 
@@ -307,14 +290,12 @@ Estructura final del proyecto de ejemplo:
 
 ```
 
-!!! info "Ejemplo con la versión 5"
-
-    El repositorio [@thegreenter/firststeps](https://github.com/thegreenter/firststeps) contiene este ejemplo con Greenter 5.
+Este ejemplo puedes encontrarlo en [@thegreenter/firststeps](https://github.com/thegreenter/firststeps).
 
 ## ¿Que sigue?
 - [Detalles de uso de greenter](usage.md)
 - [Paso a producción](production.md)
-- [Ejemplos de comprobantes electrónicos](examples/boleta.md)
+- [Ejemplos de comprobantes electrónicos](https://github.com/thegreenter/demo/tree/master/examples)
 - [Referencia de greenter/cpe](packages/cpe.md)
 
 ## Comentarios

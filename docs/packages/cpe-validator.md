@@ -9,13 +9,8 @@ Valida el XML de un comprobante con las reglas (XSL) de SUNAT, antes de enviarlo
 
 ## Instalar
 ```sh
-composer require greenter/cpe-validator:^6.0
+composer require greenter/cpe-validator
 ```
-
-!!! warning "Versión beta"
-
-    Mientras la 6.0 esté en beta, permite su instalación en tu proyecto, ver [cómo instalarla](../starter.md#instalacion).
-    Si no, Composer no encontrará esta versión.
 
 !!! warning "Requerimientos"
 

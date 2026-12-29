@@ -8,12 +8,8 @@ según el documento, y devuelve siempre el mismo tipo de resultado.
 ## Instalar
 
 ```bash
-composer require greenter/cpe:^6.0
+composer require greenter/cpe
 ```
-
-!!! warning "Versión beta"
-
-    Mientras la 6.0 esté en beta, permite su instalación en tu proyecto, ver [cómo instalarla](../starter.md#instalacion).
 
 ## Uso
 

@@ -8,13 +8,8 @@ Observaciones).
 
 ## Instalar
 ```sh
-composer require greenter/ws:^6.0
+composer require greenter/ws
 ```
-
-!!! warning "Versión beta"
-
-    Mientras la 6.0 esté en beta, permite su instalación en tu proyecto, ver [cómo instalarla](../starter.md#instalacion).
-    Si no, Composer no encontrará esta versión.
 
 !!! warning "Requerimientos"
     Se necesitar tener habilitado las extensiones `soap`, `dom` y `zlib`. Para enviar guías de remisión también se necesita `curl`.

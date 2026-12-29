@@ -4,13 +4,8 @@ Utilidades para leer los XML (UBL) de los comprobantes electrónicos. Lo instala
 
 ## Instalar
 ```sh
-composer require greenter/xml-utils:^6.0
+composer require greenter/xml-utils
 ```
-
-!!! warning "Versión beta"
-
-    Mientras la 6.0 esté en beta, permite su instalación en tu proyecto, ver [cómo instalarla](../starter.md#instalacion).
-    Si no, Composer no encontrará esta versión.
 
 ## Clases
 

@@ -9,13 +9,8 @@ Esta libreria permite generar documentos XML siguiendo el estándar UBL, ademas 
 
 ## Instalar
 ```sh
-composer require greenter/xml:^6.0
+composer require greenter/xml
 ```
-
-!!! warning "Versión beta"
-
-    Mientras la 6.0 esté en beta, permite su instalación en tu proyecto, ver [cómo instalarla](../starter.md#instalacion).
-    Si no, Composer no encontrará esta versión.
 
 ## Documentos
 Los documentos disponibles en este paquete son:

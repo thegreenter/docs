@@ -9,13 +9,8 @@ Esta libreria permite crear objetos PHP a partir de documentos XML.
 
 ## Instalar
 ```sh
-composer require greenter/xml-parser:^6.0
+composer require greenter/xml-parser
 ```
-
-!!! warning "Versión beta"
-
-    Mientras la 6.0 esté en beta, permite su instalación en tu proyecto, ver [cómo instalarla](../starter.md#instalacion).
-    Si no, Composer no encontrará esta versión.
 
 ## Documentos
 Los documentos disponibles en este paquete son:
