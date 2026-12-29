@@ -52,6 +52,11 @@ $result = $sunat->status($result->ticket);
 
     SUNAT no tiene un entorno de pruebas para guías de remisión. Genera el XML y revísalo antes de enviarlo.
 
+## Rendimiento
+
+Antes de salir a producción, activa la caché de plantillas y reutiliza el objeto `Sunat` entre envíos. Ver las
+[recomendaciones de rendimiento](performance.md).
+
 ## Usar See y Api
 
 Si tu proyecto usa `greenter/lite`, revisa su configuración en [greenter/lite](packages/lite.md).

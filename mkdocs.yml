@@ -18,6 +18,7 @@ nav:
       - Guia de Inicio: starter.md
       - Detalles de uso: usage.md
       - Paso a Producción: production.md
+      - Rendimiento: performance.md
       - 'Migrar a 6.0': migrate6.md
       - 'Preguntas Frecuentes': faq.md
     - Ejemplos:
