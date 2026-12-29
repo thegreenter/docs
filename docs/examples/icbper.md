@@ -4,7 +4,7 @@
 
 ## Código
 
-```php hl_lines="21 56 57"
+```php hl_lines="20 55 56"
 <?php
 use Greenter\Model\Sale\FormaPagos\FormaPagoContado;
 use Greenter\Model\Sale\Invoice;
@@ -13,51 +13,50 @@ use Greenter\Model\Sale\SaleDetail;
 
 $invoice = new Invoice();
 $invoice
-    ->setUblVersion('2.1')
     ->setTipoOperacion('0101')
     ->setTipoDoc('01')
     ->setSerie('F001')
     ->setCorrelativo('129')
     ->setFechaEmision(new \DateTime())
     ->setFormaPago(new FormaPagoContado())
-    ->setTipoMoneda('PEN')
-    ->setClient($this->getClient())
-    ->setCompany($this->getCompany())
-    ->setMtoOperGravadas(200.20)
-    ->setMtoIGV(36.04)
+    ->setMoneda('PEN')
+    ->setCliente($this->getClient())
+    ->setEmisor($this->getCompany())
+    ->setTotalGravadas(200.20)
+    ->setIgv(36.04)
     ->setIcbper(0.80)
     ->setTotalImpuestos(36.84)
     ->setValorVenta(200.20)
-    ->setSubTotal(237.04)
+    ->setPrecioVenta(237.04)
     ->setRedondeo(0.04)
-    ->setMtoImpVenta(237);
+    ->setTotal(237);
 
 $detail = new SaleDetail();
 $detail
-    ->setCodProducto('P001')
+    ->setCodigo('P001')
     ->setUnidad('NIU')
     ->setCantidad(2)
     ->setDescripcion('PRODUCTO 1')
-    ->setMtoBaseIgv(200.00)
+    ->setBaseIgv(200.00)
     ->setPorcentajeIgv(18.0)
     ->setIgv(36)
     ->setTotalImpuestos(36)
-    ->setTipAfeIgv('10')
-    ->setMtoValorVenta(200)
-    ->setMtoValorUnitario(100)
-    ->setMtoPrecioUnitario(118);
+    ->setAfectacionIgv('10')
+    ->setValorVenta(200)
+    ->setValorUnitario(100)
+    ->setPrecioUnitario(118);
 
 $detailBolsa = new SaleDetail();
 $detailBolsa
-    ->setCodProducto('P002')
+    ->setCodigo('P002')
     ->setUnidad('NIU')
     ->setCantidad(4)
     ->setDescripcion('BOLSA DE PLASTICO')
-    ->setMtoValorUnitario(0.05)
-    ->setMtoPrecioUnitario(0.059)
-    ->setMtoValorVenta(0.20)
-    ->setTipAfeIgv('10')
-    ->setMtoBaseIgv(0.20)
+    ->setValorUnitario(0.05)
+    ->setPrecioUnitario(0.059)
+    ->setValorVenta(0.20)
+    ->setAfectacionIgv('10')
+    ->setBaseIgv(0.20)
     ->setPorcentajeIgv(18.0)
     ->setIgv(0.04)
     ->setIcbper(0.80) // (cantidad)*(factor ICBPER)
@@ -65,16 +64,19 @@ $detailBolsa
     ->setTotalImpuestos(0.84)
 ;
 
-$invoice->setDetails([$detail, $bolsa])
-    ->setLegends([
+$invoice->setItems([$detail, $detailBolsa])
+    ->setLeyendas([
         (new Legend())
-            ->setCode('1000')
-            ->setValue('SON DOSCIENTOS TREINTA Y SIETE CON 00/100 SOLES')
+            ->setCodigo('1000')
+            ->setValor('SON DOSCIENTOS TREINTA Y SIETE CON 00/100 SOLES')
     ]);
 ```
 
 
 ## Factor ICBPER
+
+Desde la versión 5.5, `factorIcbper` tiene por defecto el valor vigente (`0.50`). El ejemplo indica `0.20`, el factor del
+año 2020.
 
 La cuantía del impuesto al consumo de las bolsas de plástico es gradual y se aplica por la adquisición unitaria de bolsas de plástico, de acuerdo con el siguiente cronograma: 
 

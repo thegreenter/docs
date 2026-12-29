@@ -1,5 +1,10 @@
 # Migrar a UBL 2.1
 
+!!! warning "Versiones anteriores"
+
+    Esta guía es para Greenter 3.x a 5.x. Desde la versión 6.0 los comprobantes se generan siempre en UBL 2.1 y `setUblVersion()` ya no
+    existe, ver [Migrar a 6.0](migrate6.md).
+
 En el archivo `composer.json`, ajustar la version de `greenter/greenter` a la version `3.0`.
 
 ```json

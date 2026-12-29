@@ -37,18 +37,31 @@ Este mensaje puede ser resultado de varios casos, entre ellos falta de conectivi
 Para solucionar esto puede probar una de estas opciones:   
 - Instalar el certificado de sunat en el servidor que se esta usando   
 - En caso de sistemas linux, actualizar `ca-certificates`   
-- Deshabilitar la verificación SSL en `Ws\Services\SoapClient.php`
+- Indicar el certificado de autoridad (CA) del servicio, por ejemplo si usas un proxy corporativo o un OSE con una CA propia
+
 ```php
 <?php
 
-$parameters=[
-    'stream_context' => stream_context_create([
-        'ssl' => [
-            'verify_peer' => false,
-        ],
-    ]),
-];
+use Greenter\Cpe\{Connection, Sunat};
+
+$sunat = Sunat::production($certificate, $claveSol, connection: new Connection(caFile: '/ruta/cacert.pem'));
 ```
+
+Con `See`:
+
+```php
+<?php
+
+use Greenter\See;
+use Greenter\Ws\Services\SoapClient;
+
+$see = new See(SoapClient::createSecure('', ['cafile' => '/ruta/cacert.pem']));
+```
+
+!!! warning "Verificación del certificado"
+
+    Desde la versión 6.0 el certificado TLS del servidor se verifica por defecto. No deshabilites esta verificación: la Clave SOL
+    viaja en cada petición.
 
 [^1]:
     [Resolución N.° 114 -2019/SUNAT](http://www.sunat.gob.pe/legislacion/superin/2019/114-2019.pdf): Art. 12, En caso el emisor electrónico opte por enviar a la SUNAT un ejemplar de la boleta de venta electrónica y/o de las notas electrónicas vinculadas, debe hacerlo hasta en un plazo máximo de cinco días calendarios. 

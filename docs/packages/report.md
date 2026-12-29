@@ -1,11 +1,16 @@
 # Greenter Report
 
-Para elaborar una representación impresa se dispone de los formatos: HTML y PDF.
+Para elaborar una representación impresa se genera un reporte HTML, que puedes convertir a PDF.
 
 ## Instalar
 ```sh
-composer require greenter/report
+composer require greenter/report:^6.0
 ```
+
+!!! warning "Versión beta"
+
+    Mientras la 6.0 esté en beta, permite su instalación en tu proyecto, ver [cómo instalarla](../starter.md#instalacion).
+    Si no, Composer no encontrará esta versión.
 
 ## Documentos
 Lista de documentos con reporte disponible.
@@ -45,7 +50,7 @@ $report->setTemplate($resolver->getTemplate($invoice));
 $params = [
     'system' => [
         'logo' => file_get_contents('logo.png'), // Logo de Empresa
-        'hash' => 'qqnr2dN4p/HmaEA/CJuVGo7dv5g=', // Valor Resumen 
+        'hash' => 'qqnr2dN4p/HmaEA/CJuVGo7dv5g=', // Valor Resumen, ver abajo
     ],
     'user' => [
         'header'     => 'Telf: <b>(01) 123375</b>', // Texto que se ubica debajo de la dirección de empresa
@@ -63,9 +68,21 @@ $html = $report->render($invoice, $params);
 echo $html;
 ```
 
+El valor resumen se obtiene al firmar con `greenter/cpe` (`$sunat->sign($invoice)->hash`), o desde un XML firmado:
+
+```php
+<?php
+
+use Greenter\XmlUtils\SignatureDigestReader;
+
+$hash = (new SignatureDigestReader())->fromString($xml);
+```
+
 ## Personalizar
 
 Puedes crear tus propios reportes usando [twig](https://twig.symfony.com/), puedes tener como base [invoice.html.twig](https://github.com/thegreenter/report/blob/master/src/Report/Templates/invoice.html.twig).
+
+Las plantillas usan los campos del modelo (ejm: `doc.total`, `doc.emisor.razonSocial`). Si vienes de Greenter 5, revisa los [nombres que cambiaron](../migrate6.md#nombres-de-los-campos).
 
 Necesitas crear un directorio con las nuevas plantillas, en este ejemplo el directorio se llama `custom`.
 
@@ -99,59 +116,75 @@ echo $html;
 ```
 
 
-## Reporte en PDF
+## Rendimiento
 
-Para obtener una representación en formato PDF, Utilizamos [wkhtmltopdf](https://wkhtmltopdf.org/).
-
-### Instalar
-```sh
-composer require greenter/htmltopdf
-```
-
-!!! warning "Requerimientos"
-    Este paquete require que el ejecutable `wkhtmltopdf` este descargado o instalado en el host, y que el entorno de PHP permite ejecutar aplicaciones externas, es decir que el método `exec` no se encuentre incluido en la configuración `disable_functions` del `php.ini`
-
-    Puedes seguir este [tutorial](https://www.namecheap.com/support/knowledgebase/article.aspx/9396/2219/how-to-enable-exec).
-
-### Uso
-
-`PdfReport` sigue el patrón [Decorator](https://es.wikipedia.org/wiki/Decorator_(patr%C3%B3n_de_dise%C3%B1o)), para generar el pdf a partir de `HtmlReport` o cualquier otra clase que implemente [`ReportInterface`](https://reference.greenter.dev/Greenter/Report/ReportInterface.html).
+De forma opcional, indica un directorio para las plantillas compiladas. Sin caché se compilan en cada proceso, lo que retrasa la primera representación.
 
 ```php
 <?php
 
 use Greenter\Report\HtmlReport;
-use Greenter\Report\PdfReport;
-use Greenter\Model\Sale\Invoice;
 
-$invoice = new Invoice();
-// ...
+$report = new HtmlReport('', ['cache' => '/ruta/cache']);
+```
 
-$htmlReport = new HtmlReport();
-$html->setTemplate('invoice.html.twig');
+- Solo tu aplicación debe poder escribir en el directorio, porque contiene código PHP que se ejecuta.
+- Vacía el directorio al actualizar Greenter o al modificar una plantilla propia.
+- Para generar varios comprobantes en un mismo proceso, reutiliza la instancia de `HtmlReport`.
 
-$report = new PdfReport($htmlReport);
-// Options: Ver mas en https://wkhtmltopdf.org/usage/wkhtmltopdf.txt
-$report->setOptions( [
-    'no-outline',
-    'viewport-size' => '1280x1024',
-    'page-width' => '21cm',
-    'page-height' => '29.7cm',
-]);
-$report->setBinPath('wkhtmltopdf.exe'); // Ruta relativa o absoluta de wkhtmltopdf
-// Los mismo parametros utilizados en HTML Report
-$params = [/*...*/];
+## Reporte en PDF
 
-$pdf = $report->render($invoice, $params);
+Convierte el HTML a PDF con la librería que prefieras. Este ejemplo usa [Dompdf](https://github.com/dompdf/dompdf).
 
-if ($pdf === null) {
-    $error = $report->getExporter()->getError();
-    echo 'Error: '.$error;
-    return;
-}
+!!! warning "greenter/htmltopdf"
 
-file_put_contents('invoice.pdf', $pdf);
+    El paquete `greenter/htmltopdf` (`PdfReport`) se eliminó en la versión 6.0, porque `wkhtmltopdf` ya no tiene mantenimiento.
 
+### Instalar
+```sh
+composer require dompdf/dompdf
+```
+
+### Uso
+
+```php
+<?php
+
+use Dompdf\Dompdf;
+use Greenter\Report\HtmlReport;
+
+// Los mismos parámetros utilizados en el reporte HTML
+$html = (new HtmlReport())->render($invoice, $params);
+
+$dompdf = new Dompdf();
+$dompdf->loadHtml($html);
+$dompdf->render();
+
+file_put_contents('invoice.pdf', $dompdf->output());
+```
+
+Cada librería interpreta el CSS a su manera: revisa el PDF generado y, si hace falta, usa una [plantilla propia](#personalizar).
+
+!!! warning "Plantillas copiadas de Greenter 5"
+
+    Dompdf no divide una celda de tabla entre páginas, y el PDF puede salir incompleto sin mostrar un error. Reemplaza la tabla exterior
+    de la plantilla por un `div`, como se explica en la
+    [guía de actualización](https://github.com/thegreenter/greenter/blob/master/UPGRADE-6.0.md#greenterhtmltopdf).
+
+### wkhtmltopdf
+
+Si necesitas seguir usando `wkhtmltopdf`, instala `mikehaertl/phpwkhtmltopdf` en tu proyecto:
+
+```php
+<?php
+
+use Greenter\Report\HtmlReport;
+use mikehaertl\wkhtmlto\Pdf;
+
+$pdf = new Pdf(['no-outline', 'binary' => '/usr/local/bin/wkhtmltopdf']);
+$pdf->addPage((new HtmlReport())->render($invoice, $params));
+
+file_put_contents('invoice.pdf', $pdf->toString());
 ```
 
 ## Previsualización

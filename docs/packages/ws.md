@@ -8,16 +8,25 @@ Observaciones).
 
 ## Instalar
 ```sh
-composer require greenter/ws
+composer require greenter/ws:^6.0
 ```
 
+!!! warning "Versión beta"
+
+    Mientras la 6.0 esté en beta, permite su instalación en tu proyecto, ver [cómo instalarla](../starter.md#instalacion).
+    Si no, Composer no encontrará esta versión.
+
 !!! warning "Requerimientos"
-    Se necesitar tener habilitado las extensiones `soap` en `php.ini`
+    Se necesitar tener habilitado las extensiones `soap`, `dom` y `zlib`. Para enviar guías de remisión también se necesita `curl`.
 
     ```ini
     extension=soap
-    extension=fileinfo
     ```
+
+!!! tip "Uso directo"
+
+    Este paquete es de bajo nivel. Para la mayoría de proyectos usa [greenter/cpe](cpe.md), que genera, firma, envía y elige el
+    servicio según el documento.
 
 ## Uso
 Para este ejemplo necesitamos un documento XML firmado, y para autenticarnos en los servicios de SUNAT,
@@ -92,6 +101,12 @@ Esta es una referencia de las clases a utilizar segun el tipo de comprobante.
     - Resumen Diario de Boletas
     - Comunicación de Baja
     - Resumen de Reversiones (dar de baja C. de Percepción y Retención)
+
+!!! tip "Enviar varios comprobantes"
+
+    `SoapClient` mantiene abierta la conexión con SUNAT. Crea un solo cliente por credencial, fuera del bucle, y reutilízalo.
+
+    Para limitar la espera de la respuesta usa `$soap->setTimeout(30)`, en segundos.
 
 ## Resumen diario
 El resumen diario tiene un proceso diferente al de las facturas, se tiene que realizar una 
@@ -231,6 +246,21 @@ var_dump($cdr);
 
 ```
 
+## Guía de remisión
+Las guías de remisión se envían por un API REST, no por los servicios SOAP. Usa [greenter/cpe](cpe.md#guias-de-remision) o la clase
+[`Api`](lite.md#guias-de-remision) de `greenter/lite`.
+
+## Verificación TLS
+Desde la versión 6.0, `SoapClient` verifica el certificado del servidor por defecto. Si usa una CA propia, indícala:
+
+```php
+<?php
+
+use Greenter\Ws\Services\SoapClient;
+
+$soap = SoapClient::createSecure('', ['cafile' => '/ruta/cacert.pem']);
+```
+
 ## Servicios
 SUNAT dispone de servicios de prueba (`BETA`) y de producción para los diferentes tipos de 
 comprobantes electrónicos.
@@ -240,7 +270,6 @@ comprobantes electrónicos.
     | Servicio               | Ruta                                                                            |
     |------------------------|---------------------------------------------------------------------------------|
     | Factura                | https://e-beta.sunat.gob.pe/ol-ti-itcpfegem-beta/billService?wsdl               |
-    | Guia                   | https://e-beta.sunat.gob.pe/ol-ti-itemision-guia-gem-beta/billService?wsdl      |
     | Retención y Percepción | https://e-beta.sunat.gob.pe/ol-ti-itemision-otroscpe-gem-beta/billService?wsdl  |
 
 
@@ -249,7 +278,6 @@ comprobantes electrónicos.
     | Servicio               | Ruta                                                                            |
     |------------------------|---------------------------------------------------------------------------------|
     | Factura                | https://e-factura.sunat.gob.pe/ol-ti-itcpfegem/billService?wsdl                 |
-    | Guia                   | https://e-guiaremision.sunat.gob.pe/ol-ti-itemision-guia-gem/billService?wsdl   |
     | Retención y Percepción | https://e-factura.sunat.gob.pe/ol-ti-itemision-otroscpe-gem/billService?wsdl    |
     | Consulta CDR           | https://e-factura.sunat.gob.pe/ol-it-wsconscpegem/billConsultService?wsdl       |
 

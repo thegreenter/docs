@@ -18,6 +18,7 @@ nav:
       - Guia de Inicio: starter.md
       - Detalles de uso: usage.md
       - Paso a Producción: production.md
+      - 'Migrar a 6.0': migrate6.md
       - 'Preguntas Frecuentes': faq.md
     - Ejemplos:
       - F. Exonerada: examples/exonerada.md
@@ -33,11 +34,16 @@ nav:
       - 'Forma de Pago': examples/forma-pago.md
       - Otros: examples/mas.md
     - Referencia:
+      - greenter/cpe: packages/cpe.md
+      - greenter/totals: packages/totals.md
+      - greenter/lite: packages/lite.md
       - greenter/xml: packages/xml.md
       - greenter/xmldsig: packages/sign.md
       - greenter/ws: packages/ws.md
       - greenter/report: packages/report.md
       - greenter/xml-parser: packages/xml-parser.md
+      - greenter/cpe-validator: packages/cpe-validator.md
+      - greenter/xml-utils: packages/xml-utils.md
       - 'Reglas de validación SUNAT': https://thegreenter.github.io/reglas-validacion-sunat/
       - 'API Referencia': https://reference.greenter.dev/
 

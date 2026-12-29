@@ -77,7 +77,7 @@ use Greenter\Model\Sale\FormaPagos\FormaPagoCredito;
 use Greenter\Model\Sale\Invoice;
 
 $invoice = new Invoice();
-$invoice->setTipoMoneda('USD');
+$invoice->setMoneda('USD');
 $invoice->setFormaPago(new FormaPagoCredito(100.00, 'PEN'));
 $invoice->setCuotas([
     (new Cuota())
