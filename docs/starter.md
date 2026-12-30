@@ -11,11 +11,10 @@ En este primero ejemplo, veremos el flujo básico del proceso de facturación el
 ## Instalación
 La forma mas fácil de instalar greenter es utilizando [composer](https://getcomposer.org/).
 ```bash
-composer require greenter/cpe greenter/totals
+composer require greenter/cpe
 ```
 
-- [`greenter/cpe`](packages/cpe.md) genera, firma, envía y consulta los comprobantes.
-- [`greenter/totals`](packages/totals.md) calcula los importes e impuestos. Es opcional.
+[`greenter/cpe`](packages/cpe.md) genera, firma, envía y consulta los comprobantes.
 
 ## Requerimientos
 
@@ -128,8 +127,8 @@ use Greenter\Model\Company\Address;
 use Greenter\Model\Company\Company;
 use Greenter\Model\Sale\FormaPagos\FormaPagoContado;
 use Greenter\Model\Sale\Invoice;
+use Greenter\Model\Sale\Legend;
 use Greenter\Model\Sale\SaleDetail;
-use Greenter\Totals\TotalsCalculator;
 
 require __DIR__.'/vendor/autoload.php';
 
@@ -163,8 +162,18 @@ $item = (new SaleDetail())
     ->setDescripcion('TIJERAS')
     ->setUnidad('NIU') // Unidad - Catalog. 03
     ->setCantidad(2)
+    ->setValorUnitario(50.00) // Sin IGV
+    ->setValorVenta(100.00)
+    ->setBaseIgv(100.00)
+    ->setPorcentajeIgv(18.00) // 18%
+    ->setIgv(18.00)
     ->setAfectacionIgv('10') // Gravado Op. Onerosa - Catalog. 07
+    ->setTotalImpuestos(18.00) // Suma de impuestos en el detalle
     ->setPrecioUnitario(59.00); // Incluye IGV
+
+$leyenda = (new Legend())
+    ->setCodigo('1000') // Monto en letras - Catalog. 52
+    ->setValor('SON CIENTO DIECIOCHO CON 00/100 SOLES');
 
 $invoice = (new Invoice())
     ->setTipoOperacion('0101') // Venta - Catalog. 51
@@ -176,48 +185,15 @@ $invoice = (new Invoice())
     ->setMoneda('PEN') // Sol - Catalog. 02
     ->setEmisor($emisor)
     ->setCliente($cliente)
-    ->setItems([$item]);
-
-// Calcula el IGV, los totales y el monto en letras
-$invoice = (new TotalsCalculator())->calculate($invoice);
+    ->setTotalGravadas(100.00)
+    ->setIgv(18.00)
+    ->setTotalImpuestos(18.00)
+    ->setValorVenta(100.00)
+    ->setPrecioVenta(118.00)
+    ->setTotal(118.00)
+    ->setItems([$item])
+    ->setLeyendas([$leyenda]);
 ```
-
-??? info "Indicar los importes manualmente"
-
-    `TotalsCalculator` es opcional. Si tu sistema ya calcula los importes, puedes asignarlos al comprobante:
-
-    ```php
-    <?php
-
-    use Greenter\Model\Sale\Legend;
-
-    $item = (new SaleDetail())
-        ->setCodigo('P001')
-        ->setDescripcion('TIJERAS')
-        ->setUnidad('NIU')
-        ->setCantidad(2)
-        ->setValorUnitario(50.00)
-        ->setValorVenta(100.00)
-        ->setBaseIgv(100.00)
-        ->setPorcentajeIgv(18.00) // 18%
-        ->setIgv(18.00)
-        ->setAfectacionIgv('10')
-        ->setTotalImpuestos(18.00) // Suma de impuestos en el detalle
-        ->setPrecioUnitario(59.00);
-
-    $legend = (new Legend())
-        ->setCodigo('1000') // Monto en letras - Catalog. 52
-        ->setValor('SON CIENTO DIECIOCHO CON 00/100 SOLES');
-
-    $invoice->setTotalGravadas(100.00)
-        ->setIgv(18.00)
-        ->setTotalImpuestos(18.00)
-        ->setValorVenta(100.00)
-        ->setPrecioVenta(118.00)
-        ->setTotal(118.00)
-        ->setItems([$item])
-        ->setLeyendas([$legend]);
-    ```
 
 Los catálogos que se mencionan en los comentarios del código se encuentran en la _Reglas de Validaciones de SUNAT_, puedes obtener la última versión en la [página oficial de SUNAT](https://cpe.sunat.gob.pe/guias-y-manuales).
 
