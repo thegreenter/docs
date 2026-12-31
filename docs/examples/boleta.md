@@ -1,6 +1,12 @@
 # Boleta de Venta
 
-Este ejemplo muestra la creación del XML para una boleta de venta electrónica, empleando el estándar UBL 2.1
+Este ejemplo muestra la creación del XML para una boleta de venta electrónica, empleando el estándar UBL 2.1.
+El archivo `config.php` es el de la [guía de inicio](../starter.md#configuracion).
+
+!!! tip "Calcular los importes"
+
+    En los ejemplos se indican todos los importes. Con [greenter/totals](../packages/totals.md) puedes calcularlos a partir
+    del precio, la cantidad y la afectación al IGV de cada línea.
 
 ## Ejemplo
 ```php
@@ -15,17 +21,17 @@ use Greenter\Model\Sale\Legend;
 
 require __DIR__.'/vendor/autoload.php';
 
-$see = require __DIR__.'/config.php';
+$sunat = require __DIR__.'/config.php';
 
 // Cliente
 $client = new Client();
 $client->setTipoDoc('1')
     ->setNumDoc('46712369')
-    ->setRznSocial('MARIA RAMOS ARTEAGA');
+    ->setRazonSocial('MARIA RAMOS ARTEAGA');
 
 // Emisor
 $address = new Address();
-$address->setUbigueo('150101')
+$address->setUbigeo('150101')
     ->setDepartamento('LIMA')
     ->setProvincia('LIMA')
     ->setDistrito('LIMA')
@@ -36,49 +42,51 @@ $company = new Company();
 $company->setRuc('20000000001')
     ->setRazonSocial('EMPRESA SAC')
     ->setNombreComercial('EMPRESA')
-    ->setAddress($address);
+    ->setDomicilio($address);
 
 // Venta
 $invoice = (new Invoice())
-    ->setUblVersion('2.1')
     ->setTipoOperacion('0101') // Catalog. 51
     ->setTipoDoc('03')
     ->setSerie('B001')
     ->setCorrelativo('1')
     ->setFechaEmision(new DateTime())
-    ->setTipoMoneda('PEN')
-    ->setClient($client)
-    ->setMtoOperGravadas(100.00)
-    ->setMtoIGV(18.00)
+    ->setMoneda('PEN')
+    ->setCliente($client)
+    ->setTotalGravadas(100.00)
+    ->setIgv(18.00)
     ->setTotalImpuestos(18.00)
     ->setValorVenta(100.00)
-    ->setSubTotal(118.00)
-    ->setMtoImpVenta(118.00)
-    ->setCompany($company);
+    ->setPrecioVenta(118.00)
+    ->setTotal(118.00)
+    ->setEmisor($company);
 
 $item = (new SaleDetail())
-    ->setCodProducto('P001')
+    ->setCodigo('P001')
     ->setUnidad('NIU')
     ->setCantidad(2)
     ->setDescripcion('PRODUCTO 1')
-    ->setMtoBaseIgv(100)
+    ->setBaseIgv(100)
     ->setPorcentajeIgv(18.00) // 18%
     ->setIgv(18.00)
-    ->setTipAfeIgv('10')
+    ->setAfectacionIgv('10')
     ->setTotalImpuestos(18.00)
-    ->setMtoValorVenta(100.00)
-    ->setMtoValorUnitario(50.00)
-    ->setMtoPrecioUnitario(59.00);
+    ->setValorVenta(100.00)
+    ->setValorUnitario(50.00)
+    ->setPrecioUnitario(59.00);
 
 $legend = (new Legend())
-    ->setCode('1000')
-    ->setValue('SON CIENTO DIECIOCHO CON 00/100 SOLES');
+    ->setCodigo('1000')
+    ->setValor('SON CIENTO DIECIOCHO CON 00/100 SOLES');
 
-$invoice->setDetails([$item])
-        ->setLegends([$legend]);
+$invoice->setItems([$item])
+        ->setLeyendas([$legend]);
 
-$xml = $see->getXmlSigned($invoice);
+$signed = $sunat->sign($invoice);
 
 // Guardar XML
-file_put_contents($invoice->getName().'.xml', $xml);
+file_put_contents($signed->name.'.xml', $signed->xml);
+
+// Enviar a SUNAT, o informarla después en el resumen diario
+// $result = $sunat->send($signed);
 ```

@@ -4,46 +4,92 @@ Más opciones que tenemos al utilizar **Greenter**.
 
 ## Generar XML firmado
 
-El ejemplo básico nos mostró como realizar todo el proceso de facturacion con un solo método `send()`, pero si necesitamos generar solo el XML firmado, lo cual seria útil para **Boletas de Venta** ya que estas no se envían a SUNAT individualmente.
+El ejemplo básico nos mostró como realizar todo el proceso de facturacion con un solo método `send()`, pero si necesitamos generar solo el XML firmado, lo cual seria útil para **Boletas de Venta** que se informan en un resumen diario, usamos `sign()`.
 
 ```php
 <?php
 
 use Greenter\Model\Sale\Invoice;
-use Greenter\See;
+
+$sunat = require __DIR__.'/config.php';
 
 $boleta = (new Invoice())
-    ->setUblVersion('2.1')
     ->setTipoOperacion('0101')
-    ->setTipoDoc('03') // Código para Boletas, ver Catalog. 51  
+    ->setTipoDoc('03') // Código para Boletas, ver Catalog. 01
     ->setSerie('B001')
     ->setCorrelativo('1')
+    ->setFechaEmision(new DateTime())
     // ...
     ;
-    
-$see = new See();
-$see->setCertificate(file_get_contents(__DIR__.'/certificate.pem'));
 
-$xml = $see->getXmlSigned($boleta);
+$signed = $sunat->sign($boleta);
 
-file_put_contents('20000000001-03-B001-1.xml', $xml);
+file_put_contents($signed->name.'.xml', $signed->xml); // 20000000001-03-B001-1.xml
+echo $signed->hash; // Valor resumen, para la representación impresa
 ```
 
-
 ## Enviar XML generado
-Si necesitas enviar un XML previamente generado, debes seguir el siguiente ejemplo.
+Si necesitas enviar un XML previamente firmado, pasa su contenido a `send()`.
 
 ```php
 <?php
 
 require __DIR__.'/vendor/autoload.php';
 
-$see = require __DIR__.'/config.php';
+$sunat = require __DIR__.'/config.php';
 
 $xmlSigned = file_get_contents('20000000001-01-F001-1.xml');
 
-$result = $see->sendXmlFile($xmlSigned);
-// $result se maneja del mismo modo que con el metodo send()
+$result = $sunat->send($xmlSigned);
+```
+
+## XML sin firmar
+Para enviar el comprobante a un PSE que firma por su cuenta.
+
+```php
+<?php
+
+use Greenter\Cpe\XmlGenerator;
+
+$xml = (new XmlGenerator())->build($invoice);
+```
+
+## Reintentar un envío
+Si no se obtuvo la respuesta de SUNAT, `$result->error->retryable` es `true`. El comprobante pudo haberse recibido, por eso debes
+reenviar el mismo XML y no generar uno nuevo.
+
+```php
+<?php
+
+if ($result->error?->retryable) {
+    $result = $sunat->send($result->xml);
+}
+```
+
+En producción, para facturas y sus notas, puedes consultar antes si SUNAT ya lo registró, ver
+[recuperar el CDR](packages/cpe.md#recuperar-el-cdr).
+
+## Notas de crédito y débito
+El documento que se modifica se indica en `docAfectado`.
+
+```php
+<?php
+
+use Greenter\Model\Sale\Document;
+use Greenter\Model\Sale\Note;
+
+$note = (new Note())
+    ->setTipoDoc('07') // Nota de Crédito
+    ->setSerie('FF01')
+    ->setCorrelativo('1')
+    ->setFechaEmision(new DateTime())
+    ->setDocAfectado((new Document())
+        ->setTipo('01') // Factura
+        ->setNumero('F001-1'))
+    ->setCodMotivo('01') // Catalog. 09
+    ->setMotivo('ANULACION DE LA OPERACION')
+    // ... moneda, emisor, cliente e items, igual que en una factura
+    ;
 ```
 
 ## Resumen diario
@@ -52,6 +98,8 @@ Para comunicar las boletas de ventas emitidas o anuladas, así como las notas de
 ```php
 <?php
 
+use Greenter\Cpe\TicketWaiter;
+use Greenter\Model\Client\Client;
 use Greenter\Model\Company\Company;
 use Greenter\Model\Company\Address;
 use Greenter\Model\Sale\Document;
@@ -62,8 +110,8 @@ $company = new Company();
 $company->setRuc('20000000001')
     ->setRazonSocial('EMPRESA SAC')
     ->setNombreComercial('EMPRESA')
-    ->setAddress((new Address())
-        ->setUbigueo('150101')
+    ->setDomicilio((new Address())
+        ->setUbigeo('150101')
         ->setDepartamento('LIMA')
         ->setProvincia('LIMA')
         ->setDistrito('LIMA')
@@ -72,64 +120,85 @@ $company->setRuc('20000000001')
 
 $detail = new SummaryDetail();
 $detail->setTipoDoc('07') // Nota de Credito
-    ->setSerieNro('B001-4')
-    ->setDocReferencia((new Document()) // Documento relacionado (Boleta)
-        ->setTipoDoc('03')
-        ->setNroDoc('B001-1'))
-    ->setEstado('1') // Emisión
-    ->setClienteTipo('1') // Tipo documento identidad: DNI
-    ->setClienteNro('00000000') // Nro de documento identidad
+    ->setNumero('B001-4')
+    ->setDocAfectado((new Document()) // Documento relacionado (Boleta)
+        ->setTipo('03')
+        ->setNumero('B001-1'))
+    ->setOperacion('1') // Emisión
+    ->setCliente((new Client())
+        ->setTipoDoc('1') // Tipo documento identidad: DNI
+        ->setNumDoc('00000000')) // Nro de documento identidad
     ->setTotal(200)
-    ->setMtoOperGravadas(40)
-    ->setMtoOperExoneradas(50)
-    ->setMtoOperInafectas(100)
-    ->setMtoIGV(7.2)
-    ->setMtoISC(2.8);
+    ->setTotalGravadas(40)
+    ->setTotalExoneradas(50)
+    ->setTotalInafectas(100)
+    ->setIgv(7.2)
+    ->setIsc(2.8);
 
 $detail2 = new SummaryDetail();
 $detail2->setTipoDoc('03') // Boleta
-    ->setSerieNro('B001-2')
-    ->setEstado('3') // Anulación
-    ->setClienteTipo('1')
-    ->setClienteNro('00000000')
+    ->setNumero('B001-2')
+    ->setOperacion('3') // Anulación
+    ->setCliente((new Client())
+        ->setTipoDoc('1')
+        ->setNumDoc('00000000'))
     ->setTotal(119)
-    ->setMtoOperGravadas(20)
-    ->setMtoOperInafectas(24.4)
-    ->setMtoOperExoneradas(50)
-    ->setMtoOtrosCargos(21)
-    ->setMtoIGV(3.6);
+    ->setTotalGravadas(20)
+    ->setTotalInafectas(24.4)
+    ->setTotalExoneradas(50)
+    ->setOtrosCargos(21)
+    ->setIgv(3.6);
 
 $resumen = new Summary();
-$resumen->setFecGeneracion(new \DateTime('2020-08-01')) // Fecha de emisión de las boletas.
-    ->setFecResumen(new \DateTime('2020-08-02')) // Fecha de envío del resumen diario.
+$resumen->setFechaDocumentos(new \DateTime('2020-08-01')) // Fecha de emisión de las boletas.
+    ->setFechaEmision(new \DateTime('2020-08-02')) // Fecha de envío del resumen diario.
     ->setCorrelativo('001') // Correlativo, necesario para diferenciar de otros Resumen diario del mismo día.
-    ->setCompany($company)
-    ->setDetails([$detail, $detail2]);
+    ->setEmisor($company)
+    ->setItems([$detail, $detail2]);
 
-$result = $see->send($resumen);
+$result = $sunat->send($resumen);
 // Guardar XML
-file_put_contents($resumen->getName().'.xml',
-                  $see->getFactory()->getLastXml());
+file_put_contents($resumen->getName().'.xml', $result->xml);
 
-if (!$result->isSuccess()) {
-    // Si hubo error al conectarse al servicio de SUNAT.
-    var_dump($result->getError());
+if (!$result->isPending()) {
+    // SUNAT no recibió el documento.
+    echo $result->error->code.': '.$result->error->message;
     exit();
 }
 
-$ticket = $result->getTicket();
-echo 'Ticket : '.$ticket.PHP_EOL;
+// Guardar el ticket, servirá para consultar el estado del documento.
+$ticket = (string)$result->ticket; // fe:1700000000001
 
-$statusResult = $see->getStatus($ticket);
-if (!$statusResult->isSuccess()) {
-    // Si hubo error al conectarse al servicio de SUNAT.
-    var_dump($statusResult->getError());
-    return;
+// Consulta cada 3 segundos hasta obtener el resultado, o hasta un minuto.
+$result = (new TicketWaiter($sunat))->wait($ticket);
+
+if ($result->isAccepted()) {
+    echo $result->cdr->getDescription();
+    // Guardar CDR
+    file_put_contents('R-'.$resumen->getName().'.zip', $result->cdrZip);
+} elseif ($result->isPending()) {
+    echo 'En proceso, consultar el ticket más tarde.';
+} else {
+    echo $result->error->code.': '.$result->error->message;
 }
+```
 
-echo $statusResult->getCdrResponse()->getDescription();
-// Guardar CDR
-file_put_contents('R-'.$resumen->getName().'.zip', $statusResult->getCdrZip());
+!!! tip "Consultar desde otro proceso"
+
+    `TicketWaiter` detiene el proceso mientras espera, no lo uses en una petición web. En su lugar guarda el ticket y consúltalo
+    después con `$sunat->status($ticket)`.
+
+### Operaciones gratuitas
+Se informan por tipo de operación en `gratuitas`. SUNAT desactiva el código consolidado `05` a partir del 01-01-2027.
+
+```php
+<?php
+
+use Greenter\Model\Summary\SummaryGratuitas;
+
+$detail->setGratuitas((new SummaryGratuitas())
+    ->setGravadas(100)
+    ->setIgv(18));
 ```
 
 ## Comunicacion de Baja
@@ -147,47 +216,46 @@ $detail1 = new VoidedDetail();
 $detail1->setTipoDoc('01') // Factura
     ->setSerie('F001')
     ->setCorrelativo('1')
-    ->setDesMotivoBaja('ERROR EN CÁLCULOS'); // Motivo por el cual se da de baja.
+    ->setMotivo('ERROR EN CÁLCULOS'); // Motivo por el cual se da de baja.
 
 $detail2 = new VoidedDetail();
 $detail2->setTipoDoc('07') // Nota de Crédito
     ->setSerie('FC01')
     ->setCorrelativo('2')
-    ->setDesMotivoBaja('ERROR DE RUC');
+    ->setMotivo('ERROR DE RUC');
 
 $cDeBaja = new Voided();
 $cDeBaja->setCorrelativo('00001') // Correlativo, necesario para diferenciar c. de baja de en un mismo día.
-    ->setFecGeneracion(new \DateTime('2020-08-01')) // Fecha de emisión de los comprobantes a dar de baja
-    ->setFecComunicacion(new \DateTime('2020-08-02')) // Fecha de envio de la C. de baja
-    ->setCompany($company)
-    ->setDetails([$detail1, $detail2]);
+    ->setFechaDocumentos(new \DateTime('2020-08-01')) // Fecha de emisión de los comprobantes a dar de baja
+    ->setFechaEmision(new \DateTime('2020-08-02')) // Fecha de envio de la C. de baja
+    ->setEmisor($company)
+    ->setItems([$detail1, $detail2]);
 
-$result = $see->send($cDeBaja);
+$result = $sunat->send($cDeBaja);
 // Guardar XML
-file_put_contents($cDeBaja->getName().'.xml',
-                  $see->getFactory()->getLastXml());
+file_put_contents($cDeBaja->getName().'.xml', $result->xml);
 
-if (!$result->isSuccess()) {
-    // Si hubo error al conectarse al servicio de SUNAT.
-    var_dump($result->getError());
+if (!$result->isPending()) {
+    // SUNAT no recibió el documento.
+    echo $result->error->code.': '.$result->error->message;
     exit();
 }
 
-$ticket = $result->getTicket();
-echo 'Ticket : '.$ticket.PHP_EOL;
+// Guardar el ticket, servirá para consultar el estado del documento.
+$ticket = (string)$result->ticket; // fe:1700000000001
 
-$statusResult = $see->getStatus($ticket);
-if (!$statusResult->isSuccess()) {
-    // Si hubo error al conectarse al servicio de SUNAT.
-    var_dump($statusResult->getError());
-    return;
+$result = $sunat->status($ticket); // o TicketWaiter, como en el resumen diario
+
+if ($result->isAccepted()) {
+    echo $result->cdr->getDescription();
+    // Guardar CDR
+    file_put_contents('R-'.$cDeBaja->getName().'.zip', $result->cdrZip);
 }
-
-echo $statusResult->getCdrResponse()->getDescription();
-// Guardar CDR
-file_put_contents('R-'.$cDeBaja->getName().'.zip', $statusResult->getCdrZip());
 ```
 
 !!! warning "Anulación de Boletas"
     Para anular boletas y NCR, NDB relacionadas, se utiliza el resumen diario indicando 
-    el campo `estado=3`
+    el campo `operacion=3`
+
+## Probar tu aplicación
+`FakeSunat` simula las respuestas de SUNAT, sin conexión ni certificado, ver [greenter/cpe](packages/cpe.md#probar-tu-aplicacion).

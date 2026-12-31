@@ -2,9 +2,10 @@
 
 Esta libreria permite crear objetos PHP a partir de documentos XML.
 
-!!! warning "UBL 2.1"
+!!! info "Formatos soportados"
 
-    Actualmente solo esta implementada la versión `UBL 2.0`, aún esta pendiente la implementación de la versión `UBL 2.1`.
+    Desde la versión 6.0 se leen los formatos vigentes: factura, boleta y notas en `UBL 2.1`, y la guía de remisión 2022
+    (remitente y transportista). Para leer XML en `UBL 2.0` o guías anteriores a 2022, sigue usando `greenter/xml-parser` `^5.5`.
 
 ## Instalar
 ```sh
@@ -33,8 +34,8 @@ Los archivo XML serán convertidos a modelos de documentos disponibles en [green
 ```php
 <?php
 
-use Greenter\Xml\Parser\InvoiceParser;
-use Greenter\Xml\Parser\PerceptionParser;
+use Greenter\XmlParser\InvoiceParser;
+use Greenter\XmlParser\PerceptionParser;
 require 'vendor/autoload.php';
 
 $parser = new InvoiceParser();
@@ -57,6 +58,10 @@ var_dump($percepcion);
 
 ```
 
+Si el XML no es válido, es de otro tipo de comprobante o de un formato no soportado, se lanza `Greenter\XmlParser\XmlParserException`.
+
+Las fechas se leen en la hora de Perú (`America/Lima`), sin importar la zona horaria del servidor.
+
 También puedes crear tu propia versión, implementando `DocumentParserInterface`.
 
 ```php
@@ -64,13 +69,15 @@ También puedes crear tu propia versión, implementando `DocumentParserInterface
 
 namespace Greenter\Parser;
 
+use Greenter\Model\DocumentInterface;
+
 interface DocumentParserInterface
 {
     /**
-     * @param \DomDocument|string $value
+     * @param mixed $value
      *
      * @return DocumentInterface
      */
-    public function parse($value): DocumentInterface;
+    public function parse($value): ?DocumentInterface;
 }
 ```
